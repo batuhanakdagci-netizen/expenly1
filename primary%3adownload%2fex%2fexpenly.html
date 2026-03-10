@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"/>
+  <meta name="theme-color" content="#FF5C2B"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="apple-mobile-web-app-title" content="Expenly"/>
+  <title>Expenly</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{background:#0E0907;overflow-x:hidden;}
+    @supports(padding-top:env(safe-area-inset-top)){
+      body{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);}
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+  <script type="text/babel">
+
+
+// ─── THEME ────────────────────────────────────────────────────────────────────
+const THEMES = {
+  dark: {
+    bg:"#0E0907", bgCard:"#1C1410", bgInput:"#160E0A",
+    border:"rgba(255,255,255,0.07)", borderAccent:"rgba(255,92,43,0.35)",
+    text:"#FAF3EE", textSub:"rgba(250,243,238,0.45)", textMuted:"rgba(250,243,238,0.22)",
+    primary:"#FF5C2B", primaryGlow:"rgba(255,92,43,0.18)",
+    green:"#34D399", navBg:"#140D09", navBorder:"rgba(255,255,255,0.06)",
+  },
+  light: {
+    bg:"#FFF8F4", bgCard:"#FFFFFF", bgInput:"#FFF5F0",
+    border:"rgba(0,0,0,0.07)", borderAccent:"rgba(255,92,43,0.25)",
+    text:"#1A0F0A", textSub:"rgba(26,15,10,0.5)", textMuted:"rgba(26,15,10,0.28)",
+    primary:"#FF5C2B", primaryGlow:"rgba(255,92,43,0.1)",
+    green:"#059669", navBg:"#FFFFFF", navBorder:"rgba(0,0,0,0.08)",
+  },
+};
+
+// ─── STATIC DATA ──────────────────────────────────────────────────────────────
+const CURRENCIES = [
+  {code:"TRY",symbol:"₺",name:"Türk Lirası"},
+  {code:"USD",symbol:"$",name:"US Dollar"},
+  {code:"EUR",symbol:"€",name:"Euro"},
+  {code:"GBP",symbol:"£",name:"British Pound"},
+];
+
+const CATEGORIES = [
+  {id:"coffee",       emoji:"☕",label:"Kahve",      color:"#FF5C2B"},
+  {id:"market",       emoji:"🛒",label:"Market",     color:"#FFB800"},
+  {id:"transport",    emoji:"🚌",label:"Ulaşım",     color:"#60A5FA"},
+  {id:"food",         emoji:"🍕",label:"Yemek",      color:"#FF2D55"},
+  {id:"entertainment",emoji:"🎮",label:"Eğlence",    color:"#A78BFA"},
+  {id:"health",       emoji:"💊",label:"Sağlık",     color:"#34D399"},
+  {id:"clothing",     emoji:"👕",label:"Giyim",      color:"#F472B6"},
+  {id:"bills",        emoji:"📄",label:"Faturalar",  color:"#94A3B8"},
+  {id:"income",       emoji:"💰",label:"Gelir",      color:"#34D399",isIncome:true},
+  {id:"other",        emoji:"📦",label:"Diğer",      color:"#8C7B72"},
+];
+
+const MONTHS = ["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"];
+
+const ASSETS = [
+  {id:"gold",label:"Gram Altın",emoji:"🪙",color:"#F59E0B",unitLabel:"gr"},
+  {id:"usd", label:"Dolar",     emoji:"💵",color:"#34D399",unitLabel:"$"},
+  {id:"eur", label:"Euro",      emoji:"💶",color:"#60A5FA",unitLabel:"€"},
+  {id:"btc", label:"Bitcoin",   emoji:"₿", color:"#F97316",unitLabel:"sat"},
+];
+const NOW_PRICES  = {gold:3180, usd:32.4, eur:35.1, btc:3420000};
+const THEN_PRICES = {gold:2940, usd:31.1, eur:33.7, btc:2980000};
+
+// ─── ABONELIKLER ──────────────────────────────────────────────────────────────
+const DETECTED_SUBS = [
+  {id:"netflix",  name:"Netflix",  emoji:"🎬", amount:199, used:true,  color:"#E50914"},
+  {id:"spotify",  name:"Spotify",  emoji:"🎵", amount:99,  used:true,  color:"#1DB954"},
+  {id:"chatgpt",  name:"ChatGPT",  emoji:"🤖", amount:649, used:true,  color:"#10A37F"},
+  {id:"icloud",   name:"iCloud",   emoji:"☁️", amount:49,  used:false, color:"#60A5FA"},
+  {id:"youtube",  name:"YouTube",  emoji:"▶️", amount:139, used:false, color:"#FF0000"},
+];
+
+// ─── TOPLULUK VERİSİ (mock) ───────────────────────────────────────────────────
+const COMMUNITY = {
+  coffee:      {avg:210, city:"İstanbul", percentile:78},
+  market:      {avg:980, city:"İstanbul", percentile:42},
+  food:        {avg:650, city:"İstanbul", percentile:55},
+  transport:   {avg:380, city:"İstanbul", percentile:30},
+  entertainment:{avg:310,city:"İstanbul", percentile:62},
+};
+
+const INITIAL_TX = [
+  {id:1,  categoryId:"coffee",        amount:65,    note:"Starbucks",       date:"2025-03-09",currency:"TRY",type:"expense",mood:null},
+  {id:2,  categoryId:"market",        amount:340,   note:"Migros haftalık", date:"2025-03-08",currency:"TRY",type:"expense",mood:"happy"},
+  {id:3,  categoryId:"income",        amount:18000, note:"Maaş",            date:"2025-03-05",currency:"TRY",type:"income", mood:null},
+  {id:4,  categoryId:"transport",     amount:45,    note:"Metro",           date:"2025-03-07",currency:"TRY",type:"expense",mood:"happy"},
+  {id:5,  categoryId:"food",          amount:280,   note:"Öğle yemeği",     date:"2025-03-06",currency:"TRY",type:"expense",mood:"meh"},
+  {id:6,  categoryId:"coffee",        amount:55,    note:"Arabica",         date:"2025-03-05",currency:"TRY",type:"expense",mood:"regret"},
+  {id:7,  categoryId:"entertainment", amount:199,   note:"Netflix",         date:"2025-03-01",currency:"TRY",type:"expense",mood:"happy"},
+  {id:8,  categoryId:"coffee",        amount:75,    note:"Gloria Jeans",    date:"2025-03-03",currency:"TRY",type:"expense",mood:"regret"},
+  {id:9,  categoryId:"health",        amount:150,   note:"Eczane",          date:"2025-03-02",currency:"TRY",type:"expense",mood:"happy"},
+  {id:10, categoryId:"market",        amount:520,   note:"CarrefourSA",     date:"2025-03-04",currency:"TRY",type:"expense",mood:"meh"},
+];
+const BUDGETS_INIT = {coffee:300,market:1500,food:1000,transport:500,entertainment:400};
+
+// ─── HELPERS ──────────────────────────────────────────────────────────────────
+const fmt    = (n,sym)=>`${sym}${Number(n).toLocaleString("tr-TR",{minimumFractionDigits:0,maximumFractionDigits:2})}`;
+const fmtN   = (n,d=2)=>Number(n).toLocaleString("tr-TR",{minimumFractionDigits:0,maximumFractionDigits:d});
+const today  = ()=>new Date().toISOString().split("T")[0];
+const getCat = id=>CATEGORIES.find(c=>c.id===id)||CATEGORIES[CATEGORIES.length-1];
+const calcInv= (amt,asset)=>{
+  const then=THEN_PRICES[asset.id],now=NOW_PRICES[asset.id];
+  const qty=asset.id==="btc"?(amt/then)*1e8:amt/then;
+  const nowVal=asset.id==="btc"?(qty/1e8)*now:qty*now;
+  return {qty,nowVal,gain:nowVal-amt,gainPct:((nowVal-amt)/amt)*100};
+};
+
+// MOOD
+const MOODS = [
+  {id:"happy", emoji:"😊", label:"İyi hissettim",  color:"#34D399"},
+  {id:"meh",   emoji:"😐", label:"Eh işte",        color:"#FFB800"},
+  {id:"regret",emoji:"😞", label:"Pişmanım",       color:"#FF2D55"},
+];
+const getMood = id => MOODS.find(m=>m.id===id);
+
+// ─── BASE COMPONENTS ──────────────────────────────────────────────────────────
+const Pill=({children,active,onClick,t,color})=>(
+  <button onClick={onClick} style={{padding:"7px 16px",borderRadius:"100px",border:active?"none":`1px solid ${t.border}`,background:active?(color||t.primary):"transparent",color:active?"#fff":t.textSub,fontFamily:"'DM Sans',sans-serif",fontSize:"13px",fontWeight:active?600:400,cursor:"pointer",transition:"all 0.2s",whiteSpace:"nowrap"}}>{children}</button>
+);
+const Card=({children,t,style={},onClick})=>(
+  <div onClick={onClick} style={{background:t.bgCard,border:`1px solid ${t.border}`,borderRadius:"20px",padding:"20px",cursor:onClick?"pointer":"default",...style}}>{children}</div>
+);
+const Bar=({value,max,color,t,thin})=>{
+  const pct=Math.min((value/(max||1))*100,100),over=value>max;
+  return <div style={{height:thin?"4px":"6px",background:t.border,borderRadius:"999px",overflow:"hidden"}}><div style={{height:"100%",width:`${pct}%`,background:over?"#FF2D55":color,borderRadius:"999px",transition:"width 0.6s cubic-bezier(0.34,1.56,0.64,1)",boxShadow:over?"0 0 8px rgba(255,45,85,0.5)":`0 0 8px ${color}60`}}/></div>;
+};
+const Toggle=({value,onChange,t})=>(
+  <div onClick={()=>onChange(!value)} style={{width:"44px",height:"26px",background:value?t.primary:t.border,borderRadius:"999px",position:"relative",cursor:"pointer",transition:"background 0.2s",flexShrink:0}}>
+    <div style={{position:"absolute",top:"3px",left:value?"21px":"3px",width:"20px",height:"20px",background:"white",borderRadius:"50%",transition:"left 0.2s cubic-bezier(0.34,1.56,0.64,1)",boxShadow:"0 2px 6px rgba(0,0,0,0.2)"}}/>
+  </div>
+);
+const Logo=({t,small})=>(
+  <div style={{display:"flex",alignItems:"center",gap:small?"8px":"10px"}}>
+    <div style={{width:small?"30px":"36px",height:small?"30px":"36px",background:"linear-gradient(135deg,#FF5C2B 0%,#FF2D55 100%)",borderRadius:small?"8px":"10px",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,boxShadow:"0 4px 12px rgba(255,92,43,0.4)"}}>
+      <svg width={small?"16":"20"} height={small?"16":"20"} viewBox="0 0 24 24" fill="none">
+        <path d="M5 6h14M5 12h9M5 18h14" stroke="white" strokeWidth="2.5" strokeLinecap="round"/>
+        <circle cx="18" cy="12" r="3.5" fill="white" opacity="0.95"/>
+        <path d="M16.8 12l1 1 2-2" stroke="#FF5C2B" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+      </svg>
+    </div>
+    <span style={{fontFamily:"'Playfair Display',serif",fontSize:small?"18px":"22px",fontWeight:700,color:t.text,letterSpacing:"-0.02em",lineHeight:1}}>exp<span style={{color:"#FF5C2B"}}>en</span>ly</span>
+  </div>
+);
+const Toast=({msg,t})=>(
+  <div style={{position:"fixed",bottom:"100px",left:"50%",transform:"translateX(-50%)",background:t.primary,color:"white",padding:"12px 24px",borderRadius:"100px",fontFamily:"'DM Sans',sans-serif",fontSize:"14px",fontWeight:600,zIndex:1000,boxShadow:"0 8px 32px rgba(255,92,43,0.4)",animation:"toastIn 0.3s cubic-bezier(0.34,1.56,0.64,1)",whiteSpace:"nowrap"}}>{msg}</div>
+);
+
+// ─── LIVE TICKER ──────────────────────────────────────────────────────────────
+const PriceTicker=({t})=>{
+  const [tick,setTick]=useState(0);
+  useEffect(()=>{const id=setInterval(()=>setTick(n=>n+1),2500);return()=>clearInterval(id);},[]);
+  const items=[
+    {label:"Gram Altın",val:(NOW_PRICES.gold+Math.sin(tick*0.3)*14).toFixed(0),color:"#F59E0B"},
+    {label:"Dolar",     val:(NOW_PRICES.usd +Math.sin(tick*0.4)*0.25).toFixed(2),color:"#34D399"},
+    {label:"Euro",      val:(NOW_PRICES.eur +Math.sin(tick*0.5)*0.35).toFixed(2),color:"#60A5FA"},
+    {label:"BTC",       val:((NOW_PRICES.btc+Math.sin(tick*0.2)*18000)/1000).toFixed(1)+"K",color:"#F97316"},
+  ];
+  return (
+    <div style={{display:"flex",gap:"10px",overflowX:"auto",paddingBottom:"4px",marginBottom:"16px"}}>
+      {items.map(item=>(
+        <div key={item.label} style={{background:t.bgCard,border:`1px solid ${t.border}`,borderRadius:"14px",padding:"10px 14px",flexShrink:0}}>
+          <div style={{fontFamily:"'DM Sans',sans-serif",fontSize:"10px",color:t.textMuted,marginBottom:"3px"}}>{item.label}</div>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"14px",fontWeight:600,color:item.color}}>₺{item.val}</div>
+        </div>
+      ))}
+    </div>
+  );
+};
+
+// ─── INVESTMENT PANEL ─────────────────────────────────────────────────────────
+const InvestmentPanel=({totalExpense,t})=>{
+  const [sel,setSel]=useState("gold");
+  const [exp,setExp]=useState(false);
+  const asset=ASSETS.find(a=>a.id===sel);
+  const inv=calcInv(totalExpense,asset);
+  const pos=inv.gain>=0;
+  return (
+    <div style={{background:"linear-gradient(140deg,#1A0F06 0%,#0E0907 100%)",border:`1px solid ${asset.color}45`,borderRadius:"24px",padding:"22px",marginBottom:"16px",position:"relative",overflow:"hidden",boxShadow:`0 8px 32px ${asset.color}22`}}>
+      <div style={{position:"absolute",top:"-70px",right:"-70px",width:"220px",height:"220px",borderRadius:"50%",background:`radial-gradient(circle,${asset.color}22 0%,transparent 70%)`,pointerEvents:"none"}}/>
+      <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:"16px",position:"relative"}}>
+        <div style={{display:"flex",alignItems:"center",gap:"10px"}}>
+          <div style={{width:"32px",height:"32px",borderRadius:"10px",background:`${asset.color}22`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:"18px"}}>💡</div>
+          <div>
+            <div style={{fontFamily:"'DM Sans',sans-serif",fontSize:"13px",fontWeight:700,color:"rgba(255,255,255,0.9)"}}>Ya yatırıma dönseydin?</div>
+            <div style={{fontFamily:"'DM Sans',sans-serif",fontSize:"11px",color:"rgba(255,255,255,0.35)"}}>Bu ayki ₺{fmtN(totalExpense,0)} harcaman için</div>
+          </div>
+        </div>
+        <button onClick={()=>setExp(e=>!e)} style={{background:"rgba(255,255,255,0.07)",border:"none",borderRadius:"10px",padding:"6px 12px",color:"rgba(255,255,255,0.45)",fontFamily:"'DM Sans',sans-serif",fontSize:"12px",cursor:"pointer"}}>{exp?"Kapat":"Karşılaştır"}</button>
+      </div>
+      <div style={{display:"flex",gap:"6px",marginBottom:"16px",position:"relative"}}>
+        {ASSETS.map(a=>(
+          <button key={a.id} onClick={()=>setSel(a.id)} style={{flex:1,padding:"8px 4px",borderRadius:"12px",border:"none",background:sel===a.id?a.color:"rgba(255,255,255,0.05)",color:sel===a.id?"white":"rgba(255,255,255,0.35)",fontFamily:"'DM Sans',sans-serif",fontSize:"11px",fontWeight:sel===a.id?700:400,cursor:"pointer",transition:"all 0.2s",display:"flex",flexDirection:"column",alignItems:"center",gap:"3px"}}>
+            <span style={{fontSize:"18px"}}>{a.emoji}</span><span>{a.label}</span>
+          </button>
+        ))}
+      </div>
+      <div style={{background:"rgba(255,255,255,0.04)",borderRadius:"18px",padding:"18px",marginBottom:exp?"14px":"0",position:"relative"}}>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-end"}}>
+          <div>
+            <div style={{fontFamily:"'DM Sans',sans-serif",fontSize:"11px",color:"rgba(255,255,255,0.35)",marginBottom:"6px"}}>{asset.label} alırdın</div>
+            <div style={{fontFamily:"'Playfair Display',serif",fontSize:"36px",fontWeight:800,color:asset.color,letterSpacing:"-0.02em",lineHeight:1}}>
+              {asset.id==="btc"?`${fmtN(inv.qty,0)} sat`:`${fmtN(inv.qty,asset.id==="gold"?3:2)} ${asset.unitLabel}`}
+            </div>
+          </div>
+          <div style={{textAlign:"right"}}>
+            <div style={{fontFamily:"'DM Sans',sans-serif",fontSize:"11px",color:"rgba(255,255,255,0.35)",marginBottom:"4px"}}>Bugünkü değer</div>
+            <div style={{fontFamily:"'Playfair Display',serif",fontSize:"26px",fontWeight:800,color:pos?"#34D399":"#FF2D55",lineHeight:1}}>₺{fmtN(inv.nowVal,0)}</div>
+            <div style={{display:"inline-flex",alignItems:"center",gap:"4px",marginTop:"6px",background:pos?"rgba(52,211,153,0.15)":"rgba(255,45,85,0.15)",border:`1px solid ${pos?"rgba(52,211,153,0.3)":"rgba(255,45,85,0.3)"}`,borderRadius:"100px",padding:"3px 10px"}}>
+              <span style={{fontFamily:"'DM Sans',sans-serif",fontSize:"12px",color:pos?"#34D399":"#FF2D55",fontWeight:700}}>{pos?"▲":"▼"} %{fmtN(Math.abs(inv.gainPct),1)}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      {exp&&(
+        <div style={{position:"relative"}}>
+          <div style={{fontFamily:"'DM Sans',sans-serif",fontSize:"10px",letterSpacing:"0.12em",textTransform:"uppercase",color:"rgba(255,255,255,0.25)",marginBottom:"10px"}}>Tüm Araçlar Karşılaştırması</div>
+          {ASSETS.map(a=>{
+            const r=calcInv(totalExpense,a),p=r.gain>=0;
+            return (
+              <div key={a.id} onClick={()=>setSel(a.id)} style={{display:"flex",alignItems:"center",justifyContent:"space-between",background:sel===a.id?`${a.color}14`:"rgba(255,255,255,0.03)",border:`1px solid ${sel===a.id?a.color+"40":"rgba(255,255,255,0.05)"}`,borderRadius:"14px",padding:"12px 14px",marginBottom:"8px",cursor:"pointer"}}>
+                <div style={{display:"flex",alignItems:"center",gap:"10px"}}>
+                  <span style={{fontSize:"20px"}}>{a.emoji}</span>
+                  <div>
+                    <div style={{fontFamily:"'DM Sans',sans-serif",fontSize:"13px",color:"rgba(255,255,255,0.8)",fontWeight:500}}>{a.label}</div>
+                    <div style={{fontFamily:"'DM Mono',monospace",fontSize:"10px",color:"rgba(255,255,255,0.28)"}}>{a.id==="btc"?`${fmtN(r.qty,0)} sat`:`${fmtN(r.qty,a.id==="gold"?3:2)} ${a.unitLabel}`}</div>
+                  </div>
+                </div>
+                <div style={{textAlign:"right"}}>
+                  <div style={{fontFamily:"'Playfair Display',serif",fontSize:"16px",fontWeight:700,color:p?"#34D399":"#FF2D55"}}>₺{fmtN(r.nowVal,0)}</div>
+                  <div style={{fontFamily:"'DM Sans',sans-serif",fontSize:"11px",color:p?"#34D399":"#FF2D55",fontWeight:600}}>{p?"▲":"▼"}%{fmtN(Math.abs(r.gainPct),1)}</div>
+                </div>
+              </div>
+            );
+          })}
+          <div style={{fontFamily:"'DM Sans',sans-serif",fontSize:"10px",color:"rgba(255,255,255,0.18)",textAlign:"center",marginTop:"6px"}}>* Simüle edilmiş fiyatlar. Yatırım tavsiyesi değildir.</div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// ─── ★ KAHVE MODU ─────────────────────────────────────────────────────────────
+const KahveModu=({t,onAdd,currency,transactions})=>{
+  // En sık kullanılan 3 kategori
+  const freqMap={};
+  transactions.filter(tx=>tx.type==="expense").forEach(tx=>{freqMap[tx.categoryId]=(freqMap[tx.categoryId]||0)+1;});
+  const topCats=Object.entries(freqMap).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([id])=>getCat(id));
+  // Son tutarları bul
+  const lastAmt={};
+  [...transactions].sort((a,b)=>new Date(b.date)-new Date(a.date)).forEach(tx=>{if(!lastAmt[tx.categoryId])lastAmt[tx.categoryId]=tx.amount;});
+  const [tapped,setTapped]=useState(null);
+
+  const handleTap=(cat)=>{
+    const amt=lastAmt[cat.id]||50;
+    setTapped(cat.id);
+    onAdd({id:Date.now(),categoryId:cat.id,amount:amt,note:"Hızlı kayıt",date:today(),currency:currency.code,type:"expense",mood:null});
+    setTimeout(()=>setTapped(null),1200);
+  };
+
+  if(!topCats.length) return null;
+  return (
+    <Card t={t} style={{marginBottom:"16px",background:`linear-gradient(135deg,${t.primaryGlow} 0%,transparent 100%)`,border:`1px solid ${t.borderAccent}`}}>
+      <div style={{display:"flex",alignItems:"center",gap:"8px",marginBottom:"14px"}}>
+        <span style={{fontSize:"18px"}}>⚡</span>
+        <div>
+          <div style={{fontFamily:"'DM Sans',sans-serif",fontSize:"13px",fontWeight:700,color:t.text}}>Kahve Modu</div>
+          <div style={{fontFamily:"'DM Sans',sans-serif",fontSize:"11px",color:t.textMuted}}>Son tutarla tek dokunuş kayıt</div>
+        </div>
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:"10px"}}>
+        {topCats.map(cat=>{
+          const amt=lastAmt[cat.id]||50;
+          const done=tapped===cat.id;
+          return (
+            <div key={cat.id} onClick={()=>handleTap(cat)} style={{
+              background:done?`${cat.color}30`:t.bgInput,
+              border:`2px solid ${done?cat.color:t.border}`,
+              borderRadius:"16px",padding:"14px 8px",textAlign:"center",cursor:"pointer",
+              transition:"all 0.2s",transform:done?"scale(0.96)":"scale(1)",
+            }}>
+              <div style={{fontSize:"26px",marginBottom:"6px"}}>{done?"✓":cat.emoji}</div>
+              <div style={{fontFamily:"'DM Sans',sans-serif",fontSize:"11px",color:done?cat.color:t.textSub,fontWeight:600,marginBottom:"4px"}}>{cat.label}</div>
+              <div style={{fontFamily:"'Playfair Display',serif",fontSize:"15px",fontWeight:800,color:done?cat.color:t.text}}>{currency.symbol}{fmtN(amt,0)}</div>
+            </div>
+          );
+        })}
+      </div>
+    </Card>
+  );
+};
+
+// ─── ★ PİŞMANLIK SKORU ───────────────────────────────────────────────────────
+const PismanlikSkoru=({t,transactions,currency})=>{
+  const sym=currency.symbol;
+  const expenses=transactions.filter(tx=>tx.type==="expense"&&tx.mood);
+  if(!expenses.length) return null;
+
+  const byMood={happy:0,meh:0,regret:0};
+  const byMoodAmt={happy:0,meh:0,regret:0};
+  expenses.forEach(tx=>{
+    if(byMood[tx.mood]!==undefined){byMood[tx.mood]++;byMoodAmt[tx.mood]+=tx.amount;}
+  });
+  const total=expenses.length;
+  const regretPct=Math.round((byMood.regret/total)*100);
+
+  // En çok pişman olunan kategori
+  const catRegret={};
+  expenses.filter(tx=>tx.mood==="regret").forEach(tx=>{catRegret[tx.categoryId]=(catRegret[tx.categoryId]||0)+tx.amount;});
+  const topRegretCat=Object.entries(catRegret).sort((a,b)=>b[1]-a[1])[0];
+  const topCat=topRegretCat?getCat(topRegretCat[0]):null;
+
+  const scoreColor = regretPct<20?"#34D399":regretPct<50?"#FFB800":"#FF2D55";
+  const scoreEmoji = regretPct<20?"🎯":regretPct<50?"🤔":"😬";
+
+  return (
+    <Card t={t} style={{marginBottom:"16px"}}>
+      <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:"16px"}}>
+        <div style={{display:"flex",alignItems:"center",gap:"8px"}}>
+          <span style={{fontSize:"20px"}}>🧠</span>
+          <div>
+            <div style={{fontFamily:"'DM Sans',sans-serif",fontSize:"13px",fontWeight:700,color:t.text}}>Pişmanlık Skoru</div>
+            <div style={{fontFamily:"'DM Sans',sans-serif",fontSize:"11px",color:t.textMuted}}>Harcama kalitesi analizi</div>
+          </div>
+        </div>
+        <div style={{textAlign:"right"}}>
+          <div style={{fontFamily:"'Playfair Display',serif",fontSize:"32px",fontWeight:800,color:scoreColor,lineHeight:1}}>%{regretPct}</div>
+          <div style={{fontFamily:"'DM Sans',sans-serif",fontSize:"11px",color:t.textMuted}}>pişmanlık</div>
+        </div>
+      </div>
+
+      {/* Mood bar */}
+      <div style={{display:"flex",height:"10px",borderRadius:"999px",overflow:"hidden",marginBottom:"12px",gap:"2px"}}>
+        {[{id:"happy",color:"#34D399"},{id:"meh",color:"#FFB800"},{id:"regret",color:"#FF2D55"}].map(m=>{
+          const pct=(byMood[m.id]/total)*100;
+          return pct>0?<div key={m.id} style={{width:`${pct}%`,background:m.color,borderRadius:"999px"}}/>:null;
+        })}
+      </div>
+
+      {/* Mood legend */}
+      <div style={{display:"flex",gap:"12px",marginBottom:"14px"}}>
+        {MOODS.map(m=>(
+          <div key={m.id} style={{display:"flex",alignItems:"center",gap:"6px"}}>
+            <div style={{width:"8px",height:"8px",borderRadius:"50%",background:m.color}}/>
+            <span style={{fontFamily:"'DM Sans',sans-serif",fontSize:"11px",color:t.textSub}}>{m.emoji} {byMood[m.id]} işlem</span>
+          </div>
+        ))}
+      </div>
+
+      {topCat&&(
+        <div style={{background:t.bgInput,borderRadius:"14px",padding:"12px 14px",display:"flex",alignItems:"center",gap:"12px"}}>
+          <span style={{fontSize:"22px"}}>{topCat.emoji}</span>
+          <div style={{flex:1}}>
+            <div style={{fontFamily:"'DM Sans',sans-serif",fontSize:"12px",color:t.textSub,marginBottom:"2px"}}>En çok pişmanlık duyduğun</div>
+            <div style={{fontFamily:"'DM Sans',sans-serif",fontSize:"14px",fontWeight:700,color:t.text}}>{topCat.label}</div>
+          </div>
+          <div style={{fontFamily:"'Playfair Display',serif",fontSize:"16px",fontWeight:800,color:"#FF2D55"}}>{sym}{fmtN(topRegretCat[1],0)}</div>
+        </div>
+      )}
+    </Card>
+  );
+};
+
+// ─── ★ TOPLULUK KARŞILAŞTIRMASI ───────────────────────────────────────────────
+const TopluluKarsılastırma=({t,transactions,currency})=>{
+  const sym=currency.symbol;
+  const mTx=transactions.filter(tx=>{const d=new Date(tx.date);return d.getMonth()===2&&d.getFullYear()===2025;});
+
+  const comparisons=Object.entries(COMMUNITY).map(([catId,comm])=>{
+    const cat=getCat(catId);
+    const mine=mTx.filter(tx=>tx.categoryId===catId&&tx.type==="expense").reduce((s,tx)=>s+tx.amount,0);
+    const diff=mine-comm.avg;
+    const diffPct=Math.round((diff/comm.avg)*100);
+    return {cat,mine,comm,diff,diffPct};
+  }).filter(c=>c.mine>0).sort((a,b)=>Math.abs(b.diffPct)-Math.abs(a.diffPct));
+
+  if(!comparisons.length) return null;
+
+  return (
+    <Card t={t} style={{marginBottom:"16px"}}>
+      <div style={{display:"flex",alignItems:"center",gap:"8px",marginBottom:"16px"}}>
+        <span style={{fontSize:"20px"}}>👥</span>
+        <div>
+          <div style={{fontFamily:"'DM Sans',sans-serif",fontSize:"13px",fontWeight:700,color:t.text}}>Topluluk Karşılaştırması</div>
+          <div style={{fontFamily:"'DM Sans',sans-serif",fontSize:"11px",color:t.textMuted}}>İstanbul ortalamasına göre</div>
+        </div>
+      </div>
+      {comparisons.slice(0,4).map(({cat,mine,comm,diff,diffPct})=>{
+        const above=diff>0;
+        const barMax=Math.max(mine,comm.avg)*1.1;
+        return (
+          <div key={cat.id} style={{marginBottom:"14px"}}>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:"6px"}}>
+              <span style={{fontFamily:"'DM Sans',sans-serif",fontSize:"13px",color:t.text}}>{cat.emoji} {cat.label}</span>
+              <div style={{display:"flex",alignItems:"center",gap:"8px"}}>
+                <span style={{fontFamily:"'DM Mono',monospace",fontSize:"12px",color:t.textMuted}}>ort. {sym}{fmtN(comm.avg,0)}</span>
+                <div style={{background:above?"rgba(255,45,85,0.15)":"rgba(52,211,153,0.15)",border:`1px solid ${above?"rgba(255,45,85,0.3)":"rgba(52,211,153,0.3)"}`,borderRadius:"100px",padding:"2px 8px"}}>
+                  <span style={{fontFamily:"'DM Sans',sans-serif",fontSize:"11px",color:above?"#FF2D55":"#34D399",fontWeight:700}}>
+                    {above?"▲":""}{above?"+":""}{diffPct}%
+                  </span>
+                </div>
+              </div>
+            </div>
+            {/* Dual bar */}
+            <div style={{display:"flex",flexDirection:"column",gap:"4px"}}>
+              <div style={{display:"flex",alignItems:"center",gap:"8px"}}>
+                <span style={{fontFamily:"'DM Sans',sans-serif",fontSize:"10px",color:t.textMuted,width:"24px",textAlign:"right"}}>Sen</span>
+                <div style={{flex:1,height:"6px",background:t.border,borderRadius:"999px",overflow:"hidden"}}>
+                  <div style={{height:"100%",width:`${(mine/barMax)*100}%`,background:above?"#FF2D55":cat.color,borderRadius:"999px",transition:"width 0.6s ease"}}/>
+                </div>
+                <span style={{fontFamily:"'DM Mono',monospace",fontSize:"11px",color:t.text,minWidth:"48px",textAlign:"right"}}>{sym}{fmtN(mine,0)}</span>
+              </div>
+              <div style={{display:"flex",alignItems:"center",gap:"8px"}}>
+                <span style={{fontFamily:"'DM Sans',sans-serif",fontSize:"10px",color:t.textMuted,width:"24px",textAlign:"right"}}>Ort</span>
+                <div style={{flex:1,height:"6px",background:t.border,borderRadius:"999px",overflow:"hidden"}}>
+                  <div style={{height:"100%",width:`${(comm.avg/barMax)*100}%`,background:"rgba(255,255,255,0.2)",borderRadius:"999px"}}/>
+                </div>
+                <span style={{fontFamily:"'DM Mono',monospace",fontSize:"11px",color:t.textMuted,minWidth:"48px",textAlign:"right"}}>{sym}{fmtN(comm.avg,0)}</span>
+              </div>
+            </div>
+          </div>
+        );
+      })}
+      <div style={{background:t.bgInput,borderRadius:"12px",padding:"10px 14px",display:"flex",alignItems:"center",gap:"8px",marginTop:"4px"}}>
+        <span style={{fontSize:"16px"}}>📍</span>
+        <span style={{fontFamily:"'DM Sans',sans-serif",fontSize:"12px",color:t.textSub}}>
+          Bu ay harcama sıralamanda şehirde üst <span style={{color:t.primary,fontWeight:700}}>%{100-COMMUNITY.coffee.percentile}</span> dilimdesin.
+        </span>
+      </div>
+    </Card>
+  );
+};
+
+// ─── ★ ABONELİK DEDEKTİFİ ─────────────────────────────────────────────────────
+const AbonelikDedektifi=({t,currency})=>{
+  const sym=currency.symbol;
+  const [subs,setSubs]=useState(DETECTED_SUBS);
+  const total=subs.reduce((s,sub)=>s+sub.amount,0);
+  const unused=subs.filter(s=>!s.used);
+  const unusedTotal=unused.reduce((s,sub)=>s+sub.amount,0);
+
+  return (
+    <Card t={t} style={{marginBottom:"16px"}}>
+      <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:"16px"}}>
+        <div style={{display:"flex",alignItems:"center",gap:"8px"}}>
+          <span style={{fontSize:"20px"}}>🔍</span>
+          <div>
+            <div style={{fontFamily:"'DM Sans',sans-serif",fontSize:"13px",fontWeight:700,color:t.text}}>Abonelik Dedektifi</div>
+            <div style={{fontFamily:"'DM Sans',sans-serif",fontSize:"11px",color:t.textMuted}}>{subs.length} abonelik tespit edildi</div>
+          </div>
+        </div>
+        <div style={{textAlign:"right"}}>
+          <div style={{fontFamily:"'Playfair Display',serif",fontSize:"20px",fontWeight:800,color:t.primary}}>{sym}{fmtN(total,0)}</div>
+          <div style={{fontFamily:"'DM Sans',sans-serif",fontSize:"10px",color:t.textMuted}}>aylık</div>
+        </div>
+      </div>
+
+      {unusedTotal>0&&(
+        <div style={{background:"rgba(255,45,85,0.12)",border:"1px solid rgba(255,45,85,0.25)",borderRadius:"14px",padding:"12px 14px",marginBottom:"14px",display:"flex",alignItems:"center",gap:"10px"}}>
+          <span style={{fontSize:"20px"}}>⚠️</span>
+          <div>
+            <div style={{fontFamily:"'DM Sans',sans-serif",fontSize:"13px",fontWeight:700,color:"#FF2D55"}}>Kullanmıyorsun!</div>
+            <div style={{fontFamily:"'DM Sans',sans-serif",fontSize:"12px",color:t.textSub}}>{unused.length} aboneliği iptal etsen aylık <span style={{color:"#34D399",fontWeight:700}}>{sym}{fmtN(unusedTotal,0)}</span> tasarruf edersin.</div>
+          </div>
+        </div>
+      )}
+
+      {subs.map(sub=>(
+        <div key={sub.id} style={{display:"flex",alignItems:"center",gap:"12px",padding:"10px 0",borderBottom:`1px solid ${t.border}`}}>
+          <div style={{width:"36px",height:"36px",borderRadius:"10px",background:`${sub.color}20`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:"18px",flexShrink:0}}>{sub.emoji}</div>
+          <div style={{flex:1}}>
+            <div style={{fontFamily:"'DM Sans',sans-serif",fontSize:"14px",fontWeight:500,color:t.text}}>{sub.name}</div>
+            <div style={{display:"flex",alignItems:"center",gap:"6px",marginTop:"2px"}}>
+              <div style={{width:"6px",height:"6px",borderRadius:"50%",background:sub.used?"#34D399":"#FF2D55"}}/>
+              <span style={{fontFamily:"'DM Sans',sans-serif",fontSize:"11px",color:sub.used?"#34D399":"#FF2D55"}}>{sub.used?"Aktif kullanımda":"Bu ay hiç açmadın"}</span>
+            </div>
+          </div>
+          <div style={{display:"flex",alignItems:"center",gap:"10px"}}>
+            <div style={{fontFamily:"'Playfair Display',serif",fontSize:"16px",fontWeight:700,color:t.text}}>{sym}{fmtN(sub.amount,0)}</div>
+            <button onClick={()=>setSubs(prev=>prev.map(s=>s.id===sub.id?{...s,used:!s.used}:s))} style={{
+              background:sub.used?t.bgInput:"rgba(255,45,85,0.12)",
+              border:`1px solid ${sub.used?t.border:"rgba(255,45,85,0.3)"}`,
+              borderRadius:"8px",padding:"4px 10px",
+              fontFamily:"'DM Sans',sans-serif",fontSize:"11px",
+              color:sub.used?t.textSub:"#FF2D55",cursor:"pointer",fontWeight:600,
+            }}>{sub.used?"✓":"İptal"}</button>
+          </div>
+        </div>
+      ))}
+      <div style={{fontFamily:"'DM Sans',sans-serif",fontSize:"11px",color:t.textMuted,textAlign:"center",marginTop:"12px"}}>
+        Yıllık toplam: <span style={{color:t.primary,fontWeight:700}}>{sym}{fmtN(total*12,0)}</span>
+      </div>
+    </Card>
+  );
+};
+
+// ─── MOOD PICKER (inline after save) ─────────────────────────────────────────
+const MoodPicker=({onPick,t})=>(
+  <div style={{marginTop:"12px",background:t.bgInput,border:`1px solid ${t.border}`,borderRadius:"16px",padding:"14px"}}>
+    <div style={{fontFamily:"'DM Sans',sans-serif",fontSize:"12px",color:t.textSub,marginBottom:"10px",textAlign:"center"}}>Bu harcamandan memnun musun?</div>
+    <div style={{display:"flex",gap:"8px",justifyContent:"center"}}>
+      {MOODS.map(m=>(
+        <button key={m.id} onClick={()=>onPick(m.id)} style={{flex:1,padding:"12px 8px",borderRadius:"14px",border:`1px solid ${t.border}`,background:t.bgCard,cursor:"pointer",display:"flex",flexDirection:"column",alignItems:"center",gap:"4px",transition:"all 0.15s"}}>
+          <span style={{fontSize:"24px"}}>{m.emoji}</span>
+          <span style={{fontFamily:"'DM Sans',sans-serif",fontSize:"10px",color:t.textSub,fontWeight:500}}>{m.label}</span>
+        </button>
+      ))}
+    </div>
+  </div>
+);
+
+// ─── TRANSACTION ROW ──────────────────────────────────────────────────────────
+const TxRow=({tx,sym,t,onMoodUpdate})=>{
+  const [open,setOpen]=useState(false);
+  const cat=getCat(tx.categoryId);
+  const isExp=tx.type==="expense";
+  const mood=tx.mood?getMood(tx.mood):null;
+
+  return (
+    <div onClick={()=>isExp&&setOpen(o=>!o)} style={{background:t.bgCard,border:`1px solid ${open?t.borderAccent:t.border}`,borderRadius:"16px",padding:"14px 16px",cursor:isExp?"pointer":"default",transition:"border-color 0.2s",marginBottom:"8px"}}>
+      <div style={{display:"flex",alignItems:"center",gap:"12px"}}>
+        <div style={{width:"40px",height:"40px",borderRadius:"12px",flexShrink:0,background:`${cat.color}20`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:"20px"}}>{cat.emoji}</div>
+        <div style={{flex:1,minWidth:0}}>
+          <div style={{fontFamily:"'DM Sans',sans-serif",fontSize:"14px",fontWeight:500,color:t.text,marginBottom:"2px"}}>{tx.note||cat.label}</div>
+          <div style={{display:"flex",alignItems:"center",gap:"6px"}}>
+            <span style={{fontFamily:"'DM Mono',monospace",fontSize:"11px",color:t.textMuted}}>{tx.date}</span>
+            {mood&&<span style={{fontSize:"12px"}}>{mood.emoji}</span>}
+          </div>
+        </div>
+        <div style={{display:"flex",alignItems:"center",gap:"8px"}}>
+          <div style={{fontFamily:"'Playfair Display',serif",fontSize:"16px",fontWeight:700,color:tx.type==="income"?"#34D399":t.text}}>
+            {tx.type==="income"?"+":"-"}{fmt(tx.amount,sym)}
+          </div>
+          {isExp&&<span style={{fontSize:"12px",color:t.textMuted,display:"inline-block",transition:"transform 0.2s",transform:open?"rotate(180deg)":"rotate(0deg)"}}>▾</span>}
+        </div>
+      </div>
+      {open&&isExp&&(
+        <div style={{marginTop:"12px"}}>
+          {/* Investment mini */}
+          <div style={{background:t.bgInput,borderRadius:"12px",padding:"10px 14px",marginBottom:"10px"}}>
+            <div style={{fontFamily:"'DM Sans',sans-serif",fontSize:"11px",color:t.textMuted,marginBottom:"6px"}}>Bu parayla ne alırdın?</div>
+            <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:"6px"}}>
+              {ASSETS.map(a=>{
+                const inv=calcInv(tx.amount,a);
+                return (
+                  <div key={a.id} style={{background:t.bgCard,borderRadius:"10px",padding:"8px 4px",textAlign:"center"}}>
+                    <div style={{fontSize:"14px",marginBottom:"2px"}}>{a.emoji}</div>
+                    <div style={{fontFamily:"'DM Mono',monospace",fontSize:"10px",color:a.color,fontWeight:600}}>
+                      {a.id==="btc"?`${fmtN(inv.qty,0)}s`:`${fmtN(inv.qty,a.id==="gold"?3:2)}${a.unitLabel}`}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+          {/* Mood — if not set */}
+          {!tx.mood&&(
+            <MoodPicker onPick={id=>{onMoodUpdate(tx.id,id);setOpen(false);}} t={t}/>
+          )}
+          {tx.mood&&(
+            <div style={{display:"flex",alignItems:"center",gap:"8px",background:t.bgInput,borderRadius:"12px",padding:"10px 14px"}}>
+              <span style={{fontSize:"18px"}}>{mood?.emoji}</span>
+              <span style={{fontFamily:"'DM Sans',sans-serif",fontSize:"13px",color:t.textSub}}>{mood?.label}</span>
+              <button onClick={e=>{e.stopPropagation();onMoodUpdate(tx.id,null);}} style={{marginLeft:"auto",background:"none",border:"none",cursor:"pointer",fontFamily:"'DM Sans',sans-serif",fontSize:"11px",color:t.textMuted}}>değiştir</button>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
+
+// ─── DASHBOARD ────────────────────────────────────────────────────────────────
+const Dashboard=({t,transactions,currency,onQuickAdd,onMoodUpdate})=>{
+  const sym=currency.symbol;
+  const now=new Date();
+  const [cm,cy]=[now.getMonth(),now.getFullYear()];
+  const mTx=transactions.filter(tx=>{const d=new Date(tx.date);return d.getMonth()===cm&&d.getFullYear()===cy;});
+  const exp=mTx.filter(tx=>tx.type==="expense").reduce((s,tx)=>s+tx.amount,0);
+  const inc=mTx.filter(tx=>tx.type==="income").reduce((s,tx)=>s+tx.amount,0);
+  const bal=inc-exp;
+
+  const cats=CATEGORIES.filter(c=>!c.isIncome).map(cat=>({
+    ...cat,total:mTx.filter(tx=>tx.categoryId===cat.id&&tx.type==="expense").reduce((s,tx)=>s+tx.amount,0),
+  })).filter(c=>c.total>0).sort((a,b)=>b.total-a.total);
+
+  const recent=[...transactions].sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,5);
+  const spark=Array.from({length:7},(_,i)=>{
+    const d=new Date();d.setDate(d.getDate()-(6-i));
+    const s=d.toISOString().split("T")[0];
+    return transactions.filter(tx=>tx.date===s&&tx.type==="expense").reduce((sum,tx)=>sum+tx.amount,0);
+  });
+  const sMax=Math.max(...spark,1);
+
+  return (
+    <div style={{padding:"0 20px 100px"}}>
+      <div style={{padding:"20px 0 16px",display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+        <Logo t={t} small/>
+        <div style={{background:t.bgCard,border:`1px solid ${t.border}`,borderRadius:"100px",padding:"6px 14px",display:"flex",alignItems:"center",gap:"6px"}}>
+          <div style={{width:"8px",height:"8px",borderRadius:"50%",background:"#34D399",boxShadow:"0 0 6px #34D399"}}/>
+          <span style={{fontFamily:"'DM Mono',monospace",fontSize:"12px",color:t.textSub}}>{MONTHS[cm]}</span>
+        </div>
+      </div>
+
+      <PriceTicker t={t}/>
+
+      {/* ★ Kahve Modu */}
+      <KahveModu t={t} onAdd={onQuickAdd} currency={currency} transactions={transactions}/>
+
+      {/* Balance Hero */}
+      <div style={{background:"linear-gradient(145deg,#FF5C2B 0%,#FF2D55 100%)",borderRadius:"24px",padding:"28px",marginBottom:"16px",position:"relative",overflow:"hidden",boxShadow:"0 16px 48px rgba(255,92,43,0.35)"}}>
+        <div style={{position:"absolute",top:"-40px",right:"-40px",width:"180px",height:"180px",borderRadius:"50%",background:"rgba(255,255,255,0.08)"}}/>
+        <div style={{position:"relative"}}>
+          <div style={{fontFamily:"'DM Sans',sans-serif",fontSize:"12px",color:"rgba(255,255,255,0.65)",letterSpacing:"0.1em",textTransform:"uppercase",marginBottom:"8px"}}>Bu Ay Bakiye</div>
+          <div style={{fontFamily:"'Playfair Display',serif",fontSize:"44px",fontWeight:800,color:"white",letterSpacing:"-0.03em",lineHeight:1,marginBottom:"20px"}}>{fmt(bal,sym)}</div>
+          <div style={{display:"flex",gap:"24px"}}>
+            <div><div style={{fontFamily:"'DM Sans',sans-serif",fontSize:"11px",color:"rgba(255,255,255,0.55)",marginBottom:"2px"}}>Gelir</div><div style={{fontFamily:"'DM Sans',sans-serif",fontSize:"16px",fontWeight:700,color:"white"}}>{fmt(inc,sym)}</div></div>
+            <div style={{width:"1px",background:"rgba(255,255,255,0.2)"}}/>
+            <div><div style={{fontFamily:"'DM Sans',sans-serif",fontSize:"11px",color:"rgba(255,255,255,0.55)",marginBottom:"2px"}}>Gider</div><div style={{fontFamily:"'DM Sans',sans-serif",fontSize:"16px",fontWeight:700,color:"white"}}>{fmt(exp,sym)}</div></div>
+          </div>
+        </div>
+      </div>
+
+      {/* ★ Investment Panel */}
+      {exp>0&&<InvestmentPanel totalExpense={exp} t={t}/>}
+
+      {/* ★ Pişmanlık Skoru */}
+      <PismanlikSkoru t={t} transactions={transactions} currency={currency}/>
+
+      {/* ★ Topluluk Karşılaştırması */}
+      <TopluluKarsılastırma t={t} transactions={transactions} currency={currency}/>
+
+      {/* Sparkline */}
+      <Card t={t} style={{marginBottom:"16px"}}>
+        <div style={{fontFamily:"'DM Sans',sans-serif",fontSize:"12px",color:t.textSub,marginBottom:"12px"}}>Son 7 Günlük Harcama</div>
+        <div style={{display:"flex",alignItems:"flex-end",gap:"4px",height:"48px"}}>
+          {spark.map((val,i)=>(
+            <div key={i} style={{flex:1,height:"48px",display:"flex",flexDirection:"column",justifyContent:"flex-end"}}>
+              <div style={{width:"100%",height:`${Math.max((val/sMax)*48,val>0?3:0)}px`,background:i===6?"#FF5C2B":t.border,borderRadius:"4px 4px 2px 2px",boxShadow:i===6?"0 0 8px rgba(255,92,43,0.4)":"none"}}/>
+            </div>
+          ))}
+        </div>
+        <div style={{display:"flex",justifyContent:"space-between",marginTop:"6px"}}>
+          {["Pzt","Sal","Çar","Per","Cum","Cmt","Paz"].map((d,i)=>(
+            <span key={i} style={{fontFamily:"'DM Mono',monospace",fontSize:"9px",color:t.textMuted,flex:1,textAlign:"center"}}>{d}</span>
+          ))}
+        </div>
+      </Card>
+
+      {/* Category breakdown */}
+      {cats.length>0&&(
+        <Card t={t} style={{marginBottom:"16px"}}>
+          <div style={{fontFamily:"'DM Sans',sans-serif",fontSize:"13px",fontWeight:600,color:t.text,marginBottom:"14px"}}>Kategori Dağılımı</div>
+          {cats.slice(0,4).map(cat=>(
+            <div key={cat.id} style={{marginBottom:"12px"}}>
+              <div style={{display:"flex",justifyContent:"space-between",marginBottom:"6px"}}>
+                <span style={{fontFamily:"'DM Sans',sans-serif",fontSize:"13px",color:t.text}}>{cat.emoji} {cat.label}</span>
+                <span style={{fontFamily:"'DM Mono',monospace",fontSize:"13px",color:t.textSub}}>{fmt(cat.total,sym)}</span>
+              </div>
+              <Bar value={cat.total} max={exp} color={cat.color} t={t} thin/>
+            </div>
+          ))}
+        </Card>
+      )}
+
+      {/* Recent */}
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:"12px"}}>
+        <span style={{fontFamily:"'DM Sans',sans-serif",fontSize:"14px",fontWeight:600,color:t.text}}>Son İşlemler</span>
+        <span style={{fontFamily:"'DM Sans',sans-serif",fontSize:"11px",color:t.textMuted}}>↓ Detay için tıkla</span>
+      </div>
+      {recent.map(tx=><TxRow key={tx.id} tx={tx} sym={sym} t={t} onMoodUpdate={onMoodUpdate}/>)}
+
+      <div style={{textAlign:"center",marginTop:"16px"}}>
+        <div onClick={()=>onQuickAdd(null)} style={{display:"inline-flex",alignItems:"center",gap:"8px",background:t.primary,color:"white",padding:"14px 28px",borderRadius:"100px",fontFamily:"'DM Sans',sans-serif",fontSize:"15px",fontWeight:700,cursor:"pointer",boxShadow:"0 8px 24px rgba(255,92,43,0.4)"}}>
+          <span style={{fontSize:"20px"}}>+</span> Harcama Ekle
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ─── QUICK ADD ────────────────────────────────────────────────────────────────
+const QuickAdd=({t,onAdd,currency,setCurrency,prefillCat})=>{
+  const [amount,setAmount]=useState("");
+  const [cat,setCat]=useState(prefillCat||"coffee");
+  const [note,setNote]=useState("");
+  const [type,setType]=useState("expense");
+  const [showCurr,setShowCurr]=useState(false);
+  const [pendingTx,setPendingTx]=useState(null);
+  const [done,setDone]=useState(false);
+
+  const handleNum=n=>{
+    if(n==="⌫"){setAmount(a=>a.slice(0,-1));return;}
+    if(n==="."&&amount.includes("."))return;
+    if(amount.length>=9)return;
+    setAmount(a=>a+n);
+  };
+
+  const save=()=>{
+    if(!amount||parseFloat(amount)<=0)return;
+    const tx={id:Date.now(),categoryId:cat,amount:parseFloat(amount),note,date:today(),currency:currency.code,type,mood:null};
+    if(type==="expense"){setPendingTx(tx);}
+    else{onAdd(tx);setDone(true);setTimeout(()=>{setAmount("");setNote("");setDone(false);},1500);}
+  };
+
+  const confirmMood=moodId=>{
+    if(pendingTx){
+      onAdd({...pendingTx,mood:moodId});
+      setDone(true);
+      setPendingTx(null);
+      setTimeout(()=>{setAmount("");setNote("");setDone(false);},1500);
+    }
+  };
+
+  const cats=CATEGORIES.filter(c=>type==="income"?c.isIncome:!c.isIncome);
+  const numKeys=[["1","2","3"],["4","5","6"],["7","8","9"],[".","0","⌫"]];
+
+  return (
+    <div style={{padding:"0 20px 100px"}}>
+      <div style={{padding:"20px 0 16px",display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+        <span style={{fontFamily:"'Playfair Display',serif",fontSize:"22px",fontWeight:700,color:t.text}}>Hızlı Giriş</span>
+        <div style={{display:"flex",gap:"8px"}}>
+          <Pill t={t} active={type==="expense"} onClick={()=>{setType("expense");setCat("coffee");}} color={t.primary}>Gider</Pill>
+          <Pill t={t} active={type==="income"}  onClick={()=>{setType("income");setCat("income");}}  color="#34D399">Gelir</Pill>
+        </div>
+      </div>
+
+      {/* Amount */}
+      <div style={{background:type==="income"?"linear-gradient(135deg,#059669 0%,#34D399 100%)":"linear-gradient(135deg,#FF5C2B 0%,#FF2D55 100%)",borderRadius:"24px",padding:"24px",marginBottom:"14px",textAlign:"center",position:"relative",boxShadow:type==="income"?"0 12px 32px rgba(52,211,153,0.28)":"0 12px 32px rgba(255,92,43,0.3)"}}>
+        <div onClick={()=>setShowCurr(p=>!p)} style={{position:"absolute",top:"12px",right:"14px",background:"rgba(255,255,255,0.2)",borderRadius:"100px",padding:"4px 12px",fontFamily:"'DM Mono',monospace",fontSize:"12px",color:"white",cursor:"pointer"}}>{currency.code} ▾</div>
+        {showCurr&&(
+          <div style={{position:"absolute",top:"44px",right:"12px",background:t.bgCard,border:`1px solid ${t.border}`,borderRadius:"16px",padding:"8px",zIndex:100,minWidth:"160px",boxShadow:"0 12px 32px rgba(0,0,0,0.3)"}}>
+            {CURRENCIES.map(c=>(
+              <div key={c.code} onClick={e=>{e.stopPropagation();setCurrency(c);setShowCurr(false);}} style={{padding:"10px 14px",borderRadius:"10px",cursor:"pointer",fontFamily:"'DM Sans',sans-serif",fontSize:"14px",color:t.text,background:currency.code===c.code?t.primaryGlow:"transparent",display:"flex",gap:"10px",alignItems:"center"}}>
+                <span style={{fontFamily:"'DM Mono',monospace",color:t.primary,minWidth:"20px"}}>{c.symbol}</span><span>{c.name}</span>
+              </div>
+            ))}
+          </div>
+        )}
+        <div style={{fontFamily:"'DM Sans',sans-serif",fontSize:"13px",color:"rgba(255,255,255,0.6)",marginBottom:"6px"}}>{type==="expense"?"Harcama Tutarı":"Gelir Tutarı"}</div>
+        <div style={{fontFamily:"'Playfair Display',serif",fontSize:amount?"52px":"40px",fontWeight:800,color:amount?"white":"rgba(255,255,255,0.3)",letterSpacing:"-0.03em",lineHeight:1,minHeight:"60px",transition:"font-size 0.2s"}}>
+          {amount?`${currency.symbol}${amount}`:`${currency.symbol}0`}
+        </div>
+      </div>
+
+      {/* ★ Mood Picker — appears after amount saved */}
+      {pendingTx&&(
+        <div style={{background:"linear-gradient(135deg,rgba(255,92,43,0.1) 0%,rgba(255,184,0,0.06) 100%)",border:`1px solid ${t.borderAccent}`,borderRadius:"20px",padding:"16px",marginBottom:"14px",animation:"toastIn 0.4s cubic-bezier(0.34,1.56,0.64,1)"}}>
+          <div style={{fontFamily:"'DM Sans',sans-serif",fontSize:"13px",fontWeight:700,color:t.text,marginBottom:"4px",textAlign:"center"}}>✓ {currency.symbol}{fmtN(parseFloat(amount),0)} kaydedildi</div>
+          <MoodPicker onPick={confirmMood} t={t}/>
+        </div>
+      )}
+
+      {/* Categories */}
+      <div style={{display:"grid",gridTemplateColumns:"repeat(5,1fr)",gap:"8px",marginBottom:"14px"}}>
+        {cats.map(c=>(
+          <div key={c.id} onClick={()=>setCat(c.id)} style={{background:cat===c.id?`${c.color}25`:t.bgCard,border:`2px solid ${cat===c.id?c.color:t.border}`,borderRadius:"14px",padding:"10px 4px",textAlign:"center",cursor:"pointer",transition:"all 0.15s",transform:cat===c.id?"scale(1.06)":"scale(1)"}}>
+            <div style={{fontSize:"20px",marginBottom:"3px"}}>{c.emoji}</div>
+            <div style={{fontFamily:"'DM Sans',sans-serif",fontSize:"10px",color:cat===c.id?c.color:t.textSub,fontWeight:cat===c.id?600:400}}>{c.label}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Note */}
+      <div style={{background:t.bgInput,border:`1px solid ${t.border}`,borderRadius:"14px",padding:"12px 16px",marginBottom:"14px",display:"flex",alignItems:"center",gap:"10px"}}>
+        <span style={{fontSize:"16px"}}>📝</span>
+        <input value={note} onChange={e=>setNote(e.target.value)} placeholder="Not ekle (isteğe bağlı)" style={{flex:1,background:"none",border:"none",outline:"none",fontFamily:"'DM Sans',sans-serif",fontSize:"14px",color:t.text}}/>
+      </div>
+
+      {/* Numpad */}
+      <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:"8px",marginBottom:"14px"}}>
+        {numKeys.flat().map((k,i)=>(
+          <button key={i} onClick={()=>handleNum(k)} style={{padding:"17px",borderRadius:"14px",border:`1px solid ${t.border}`,background:t.bgCard,color:k==="⌫"?t.primary:t.text,fontFamily:k==="."?"'DM Mono',monospace":"'Playfair Display',serif",fontSize:k==="⌫"?"20px":"22px",fontWeight:700,cursor:"pointer"}}>{k}</button>
+        ))}
+      </div>
+
+      <button onClick={save} disabled={!!pendingTx} style={{width:"100%",padding:"18px",borderRadius:"18px",border:"none",background:done?"#34D399":pendingTx?"rgba(255,255,255,0.1)":(type==="income"?"#059669":"linear-gradient(135deg,#FF5C2B 0%,#FF2D55 100%)"),color:pendingTx?t.textMuted:"white",fontFamily:"'DM Sans',sans-serif",fontSize:"17px",fontWeight:700,cursor:pendingTx?"default":"pointer",transition:"all 0.3s",boxShadow:done?"0 8px 24px rgba(52,211,153,0.4)":pendingTx?"none":"0 8px 24px rgba(255,92,43,0.35)"}}>
+        {done?"✓ Kaydedildi!":pendingTx?"Hissettiğini seç...":"Kaydet"}
+      </button>
+    </div>
+  );
+};
+
+// ─── REPORTS ──────────────────────────────────────────────────────────────────
+const Reports=({t,transactions,currency})=>{
+  const sym=currency.symbol;
+  const [selMonth,setSelMonth]=useState(2);
+  const mTx=transactions.filter(tx=>new Date(tx.date).getMonth()===selMonth);
+  const exps=mTx.filter(tx=>tx.type==="expense");
+  const incs=mTx.filter(tx=>tx.type==="income");
+  const totE=exps.reduce((s,tx)=>s+tx.amount,0);
+  const totI=incs.reduce((s,tx)=>s+tx.amount,0);
+  const catData=CATEGORIES.filter(c=>!c.isIncome).map(cat=>({...cat,total:exps.filter(tx=>tx.categoryId===cat.id).reduce((s,tx)=>s+tx.amount,0),count:exps.filter(tx=>tx.categoryId===cat.id).length})).filter(c=>c.total>0).sort((a,b)=>b.total-a.total);
+  const daysInM=new Date(2025,selMonth+1,0).getDate();
+  const daily=Array.from({length:daysInM},(_,i)=>{const ds=`2025-${String(selMonth+1).padStart(2,"0")}-${String(i+1).padStart(2,"0")}`;return exps.filter(tx=>tx.date===ds).reduce((s,tx)=>s+tx.amount,0);});
+  const dMax=Math.max(...daily,1);
+
+  const DonutChart=()=>{
+    if(!catData.length)return <div style={{textAlign:"center",color:t.textMuted,padding:"32px",fontFamily:"'DM Sans',sans-serif"}}>Bu ay veri yok</div>;
+    const total=catData.reduce((s,c)=>s+c.total,0);
+    let cum=-90;const R=58,CX=80,CY=80;
+    return (
+      <div style={{display:"flex",alignItems:"center",gap:"20px"}}>
+        <svg width="160" height="160" viewBox="0 0 160 160" style={{flexShrink:0}}>
+          {catData.map(cat=>{const pct=cat.total/total,ang=pct*360;const s1=(cum*Math.PI)/180;cum+=ang;const s2=(cum*Math.PI)/180;const x1=CX+R*Math.cos(s1),y1=CY+R*Math.sin(s1),x2=CX+R*Math.cos(s2),y2=CY+R*Math.sin(s2);return <path key={cat.id} d={`M ${CX} ${CY} L ${x1} ${y1} A ${R} ${R} 0 ${ang>180?1:0} 1 ${x2} ${y2} Z`} fill={cat.color} opacity="0.9"/>;})}<circle cx={CX} cy={CY} r={38} fill={t.bgCard}/><text x={CX} y={CY-4} textAnchor="middle" fill={t.textSub} fontSize="10" fontFamily="'DM Sans',sans-serif">Gider</text><text x={CX} y={CY+11} textAnchor="middle" fill={t.primary} fontSize="12" fontFamily="'Playfair Display',serif" fontWeight="700">{sym}{Math.round(total/1000)}K</text>
+        </svg>
+        <div style={{flex:1,display:"flex",flexDirection:"column",gap:"8px"}}>
+          {catData.slice(0,5).map(cat=>(
+            <div key={cat.id} style={{display:"flex",alignItems:"center",gap:"8px"}}><div style={{width:"8px",height:"8px",borderRadius:"50%",background:cat.color,flexShrink:0}}/><span style={{fontFamily:"'DM Sans',sans-serif",fontSize:"12px",color:t.textSub,flex:1}}>{cat.label}</span><span style={{fontFamily:"'DM Mono',monospace",fontSize:"12px",color:t.text}}>{Math.round((cat.total/total)*100)}%</span></div>
+          ))}
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div style={{padding:"0 20px 100px"}}>
+      <div style={{padding:"20px 0 16px"}}><span style={{fontFamily:"'Playfair Display',serif",fontSize:"22px",fontWeight:700,color:t.text}}>Raporlar</span></div>
+      <div style={{display:"flex",gap:"8px",overflowX:"auto",paddingBottom:"4px",marginBottom:"16px"}}>
+        {MONTHS.slice(0,3).map((m,i)=><Pill key={i} t={t} active={selMonth===i} onClick={()=>setSelMonth(i)}>{m}</Pill>)}
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"12px",marginBottom:"16px"}}>
+        <Card t={t}><div style={{fontFamily:"'DM Sans',sans-serif",fontSize:"11px",color:t.textSub,marginBottom:"6px"}}>Toplam Gider</div><div style={{fontFamily:"'Playfair Display',serif",fontSize:"24px",fontWeight:800,color:t.primary}}>{fmt(totE,sym)}</div><div style={{fontFamily:"'DM Sans',sans-serif",fontSize:"11px",color:t.textMuted,marginTop:"2px"}}>{exps.length} işlem</div></Card>
+        <Card t={t}><div style={{fontFamily:"'DM Sans',sans-serif",fontSize:"11px",color:t.textSub,marginBottom:"6px"}}>Toplam Gelir</div><div style={{fontFamily:"'Playfair Display',serif",fontSize:"24px",fontWeight:800,color:"#34D399"}}>{fmt(totI,sym)}</div><div style={{fontFamily:"'DM Sans',sans-serif",fontSize:"11px",color:t.textMuted,marginTop:"2px"}}>{incs.length} işlem</div></Card>
+      </div>
+      <Card t={t} style={{marginBottom:"16px",background:totI-totE>=0?"linear-gradient(135deg,rgba(52,211,153,0.1) 0%,rgba(52,211,153,0.04) 100%)":"linear-gradient(135deg,rgba(255,45,85,0.1) 0%,rgba(255,45,85,0.04) 100%)",border:`1px solid ${totI-totE>=0?"rgba(52,211,153,0.28)":"rgba(255,45,85,0.28)"}`}}>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}><div><div style={{fontFamily:"'DM Sans',sans-serif",fontSize:"12px",color:t.textSub,marginBottom:"4px"}}>Net Tasarruf</div><div style={{fontFamily:"'Playfair Display',serif",fontSize:"32px",fontWeight:800,color:totI-totE>=0?"#34D399":"#FF2D55"}}>{totI-totE>=0?"+":""}{fmt(totI-totE,sym)}</div></div><span style={{fontSize:"36px"}}>{totI-totE>=0?"🎉":"⚠️"}</span></div>
+      </Card>
+      {totE>0&&<InvestmentPanel totalExpense={totE} t={t}/>}
+      <Card t={t} style={{marginBottom:"16px"}}><div style={{fontFamily:"'DM Sans',sans-serif",fontSize:"13px",fontWeight:600,color:t.text,marginBottom:"16px"}}>Kategori Dağılımı</div><DonutChart/></Card>
+      <Card t={t} style={{marginBottom:"16px"}}>
+        <div style={{fontFamily:"'DM Sans',sans-serif",fontSize:"13px",fontWeight:600,color:t.text,marginBottom:"16px"}}>Günlük Harcama</div>
+        <div style={{display:"flex",alignItems:"flex-end",gap:"3px",height:"60px"}}>
+          {daily.map((val,i)=>(<div key={i} style={{flex:1,height:"60px",display:"flex",flexDirection:"column",justifyContent:"flex-end"}}><div style={{width:"100%",height:`${Math.max((val/dMax)*60,val>0?3:0)}px`,background:val>0?"linear-gradient(180deg,#FF5C2B,#FF2D55)":t.border,borderRadius:"3px 3px 1px 1px"}}/></div>))}
+        </div>
+        <div style={{display:"flex",justifyContent:"space-between",marginTop:"6px"}}>{["1",String(Math.ceil(daysInM/2)),String(daysInM)].map((d,i)=>(<span key={i} style={{fontFamily:"'DM Mono',monospace",fontSize:"9px",color:t.textMuted}}>{d}</span>))}</div>
+      </Card>
+      {catData.map(cat=>(<Card key={cat.id} t={t} style={{marginBottom:"8px",padding:"14px 16px"}}><div style={{display:"flex",alignItems:"center",gap:"12px",marginBottom:"8px"}}><div style={{width:"36px",height:"36px",borderRadius:"10px",background:`${cat.color}20`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:"18px"}}>{cat.emoji}</div><div style={{flex:1}}><div style={{fontFamily:"'DM Sans',sans-serif",fontSize:"14px",fontWeight:500,color:t.text}}>{cat.label}</div><div style={{fontFamily:"'DM Mono',monospace",fontSize:"11px",color:t.textMuted}}>{cat.count} işlem</div></div><div style={{fontFamily:"'Playfair Display',serif",fontSize:"17px",fontWeight:700,color:cat.color}}>{fmt(cat.total,sym)}</div></div><Bar value={cat.total} max={totE||1} color={cat.color} t={t} thin/></Card>))}
+    </div>
+  );
+};
+
+// ─── BUDGET ───────────────────────────────────────────────────────────────────
+const Budget=({t,transactions,currency})=>{
+  const sym=currency.symbol;
+  const [budgets,setBudgets]=useState(BUDGETS_INIT);
+  const [editing,setEditing]=useState(null);
+  const [editVal,setEditVal]=useState("");
+  const mTx=transactions.filter(tx=>{const d=new Date(tx.date);return d.getMonth()===2&&d.getFullYear()===2025;});
+  const spent=catId=>mTx.filter(tx=>tx.categoryId===catId&&tx.type==="expense").reduce((s,tx)=>s+tx.amount,0);
+  const totB=Object.values(budgets).reduce((s,v)=>s+v,0);
+  const totS=Object.keys(budgets).reduce((s,k)=>s+spent(k),0);
+  return (
+    <div style={{padding:"0 20px 100px"}}>
+      <div style={{padding:"20px 0 16px"}}><span style={{fontFamily:"'Playfair Display',serif",fontSize:"22px",fontWeight:700,color:t.text}}>Bütçe Limitleri</span></div>
+      <div style={{background:`linear-gradient(135deg,${totS>totB?"#FF2D55":"#FF5C2B"} 0%,${totS>totB?"#FF5C2B":"#FFB800"} 100%)`,borderRadius:"24px",padding:"24px",marginBottom:"16px",boxShadow:`0 12px 32px ${totS>totB?"rgba(255,45,85,0.3)":"rgba(255,92,43,0.3)"}`}}>
+        <div style={{fontFamily:"'DM Sans',sans-serif",fontSize:"12px",color:"rgba(255,255,255,0.65)",marginBottom:"6px"}}>Bu Ay Toplam Bütçe</div>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-end",marginBottom:"16px"}}><div style={{fontFamily:"'Playfair Display',serif",fontSize:"36px",fontWeight:800,color:"white",letterSpacing:"-0.02em"}}>{fmt(totB,sym)}</div><div style={{textAlign:"right"}}><div style={{fontFamily:"'DM Sans',sans-serif",fontSize:"12px",color:"rgba(255,255,255,0.6)"}}>Harcanan</div><div style={{fontFamily:"'DM Mono',monospace",fontSize:"16px",color:"white",fontWeight:600}}>{fmt(totS,sym)}</div></div></div>
+        <div style={{height:"8px",background:"rgba(255,255,255,0.2)",borderRadius:"999px",overflow:"hidden"}}><div style={{height:"100%",width:`${Math.min((totS/totB)*100,100)}%`,background:"white",borderRadius:"999px"}}/></div>
+        <div style={{fontFamily:"'DM Sans',sans-serif",fontSize:"12px",color:"rgba(255,255,255,0.65)",marginTop:"8px"}}>{fmt(Math.max(totB-totS,0),sym)} kaldı · %{Math.round((totS/totB)*100)} kullanıldı</div>
+      </div>
+      {/* ★ Abonelik Dedektifi */}
+      <AbonelikDedektifi t={t} currency={currency}/>
+      {Object.entries(budgets).map(([catId,limit])=>{
+        const cat=getCat(catId),sp=spent(catId),over=sp>limit,isEd=editing===catId;
+        return (
+          <Card key={catId} t={t} style={{marginBottom:"10px"}}>
+            <div style={{display:"flex",alignItems:"center",gap:"12px",marginBottom:"12px"}}>
+              <div style={{width:"40px",height:"40px",borderRadius:"12px",background:`${cat.color}20`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:"20px",flexShrink:0}}>{cat.emoji}</div>
+              <div style={{flex:1}}><div style={{fontFamily:"'DM Sans',sans-serif",fontSize:"14px",fontWeight:600,color:t.text}}>{cat.label}</div><div style={{fontFamily:"'DM Mono',monospace",fontSize:"12px",color:over?"#FF2D55":t.textMuted}}>{fmt(sp,sym)} / {fmt(limit,sym)}</div></div>
+              {over&&<div style={{background:"rgba(255,45,85,0.15)",border:"1px solid rgba(255,45,85,0.3)",borderRadius:"100px",padding:"3px 10px",fontFamily:"'DM Sans',sans-serif",fontSize:"11px",color:"#FF2D55",fontWeight:600}}>Aşıldı!</div>}
+              <button onClick={()=>{setEditing(isEd?null:catId);setEditVal(String(limit));}} style={{background:t.bgInput,border:`1px solid ${t.border}`,borderRadius:"8px",padding:"6px 10px",fontFamily:"'DM Sans',sans-serif",fontSize:"12px",color:t.primary,cursor:"pointer",fontWeight:600}}>Düzenle</button>
+            </div>
+            {isEd&&(<div style={{display:"flex",gap:"8px",marginBottom:"12px"}}><input value={editVal} onChange={e=>setEditVal(e.target.value)} type="number" autoFocus style={{flex:1,background:t.bgInput,border:`1px solid ${t.borderAccent}`,borderRadius:"10px",padding:"10px 14px",fontFamily:"'Playfair Display',serif",fontSize:"18px",color:t.text,outline:"none",fontWeight:700}}/><button onClick={()=>{if(editing&&editVal)setBudgets(b=>({...b,[editing]:parseFloat(editVal)||0}));setEditing(null);setEditVal("");}} style={{background:t.primary,border:"none",borderRadius:"10px",padding:"10px 18px",color:"white",fontFamily:"'DM Sans',sans-serif",fontSize:"14px",fontWeight:700,cursor:"pointer"}}>Kaydet</button></div>)}
+            <Bar value={sp} max={limit} color={cat.color} t={t}/>
+            <div style={{display:"flex",justifyContent:"space-between",marginTop:"6px"}}><span style={{fontFamily:"'DM Mono',monospace",fontSize:"10px",color:t.textMuted}}>%{Math.round(Math.min((sp/limit)*100,100))} kullanıldı</span>{!over&&<span style={{fontFamily:"'DM Mono',monospace",fontSize:"10px",color:t.textMuted}}>{fmt(limit-sp,sym)} kaldı</span>}</div>
+          </Card>
+        );
+      })}
+    </div>
+  );
+};
+
+// ─── SETTINGS ─────────────────────────────────────────────────────────────────
+const Settings=({t,isDark,setIsDark,currency,setCurrency})=>{
+  const [notif,setNotif]=useState(true);
+  const [weekly,setWeekly]=useState(false);
+  const Row=({label,sub,right,onClick})=>(<div onClick={onClick} style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"14px 0",borderBottom:`1px solid ${t.border}`,cursor:onClick?"pointer":"default"}}><div><div style={{fontFamily:"'DM Sans',sans-serif",fontSize:"14px",color:t.text,fontWeight:500}}>{label}</div>{sub&&<div style={{fontFamily:"'DM Sans',sans-serif",fontSize:"12px",color:t.textMuted,marginTop:"2px"}}>{sub}</div>}</div>{right}</div>);
+  return (
+    <div style={{padding:"0 20px 100px"}}>
+      <div style={{padding:"20px 0 24px"}}><span style={{fontFamily:"'Playfair Display',serif",fontSize:"22px",fontWeight:700,color:t.text}}>Ayarlar</span></div>
+      <Card t={t} style={{marginBottom:"20px",display:"flex",alignItems:"center",gap:"16px"}}>
+        <div style={{width:"52px",height:"52px",background:"linear-gradient(135deg,#FF5C2B,#FF2D55)",borderRadius:"16px",display:"flex",alignItems:"center",justifyContent:"center",fontSize:"24px",boxShadow:"0 6px 16px rgba(255,92,43,0.35)"}}>👤</div>
+        <div><div style={{fontFamily:"'Playfair Display',serif",fontSize:"18px",fontWeight:700,color:t.text}}>Expenly Kullanıcısı</div><div style={{fontFamily:"'DM Sans',sans-serif",fontSize:"13px",color:t.textSub,marginTop:"2px"}}>Ücretsiz Plan · Sınırsız</div></div>
+      </Card>
+      {[
+        {title:"Görünüm",rows:[{label:"Karanlık Mod",sub:isDark?"Açık":"Kapalı",right:<Toggle value={isDark} onChange={setIsDark} t={t}/>}]},
+        {title:"Para Birimi",rows:CURRENCIES.map(c=>({label:c.name,sub:`${c.symbol} · ${c.code}`,onClick:()=>setCurrency(c),right:currency.code===c.code?<div style={{width:"20px",height:"20px",borderRadius:"50%",background:t.primary,display:"flex",alignItems:"center",justifyContent:"center"}}><span style={{color:"white",fontSize:"11px"}}>✓</span></div>:<div style={{width:"20px",height:"20px",borderRadius:"50%",border:`2px solid ${t.border}`}}/>}))},
+        {title:"Bildirimler",rows:[{label:"Bütçe Uyarıları",sub:"Limit %80'e ulaşınca",right:<Toggle value={notif} onChange={setNotif} t={t}/>},{label:"Haftalık Rapor",sub:"Pazar günleri özet",right:<Toggle value={weekly} onChange={setWeekly} t={t}/>}]},
+        {title:"Uygulama",rows:[{label:"Veri Dışa Aktar",sub:"CSV olarak indir",right:<span style={{fontSize:"16px",color:t.textSub}}>→</span>},{label:"Verileri Sıfırla",sub:"Tüm işlemleri sil",right:<span style={{fontSize:"16px",color:"#FF2D55"}}>→</span>}]},
+      ].map((g,gi)=>(
+        <div key={gi} style={{marginBottom:"24px"}}>
+          <div style={{fontFamily:"'DM Sans',sans-serif",fontSize:"11px",letterSpacing:"0.12em",textTransform:"uppercase",color:t.textMuted,marginBottom:"4px",paddingLeft:"4px"}}>{g.title}</div>
+          <Card t={t} style={{padding:"0 16px"}}>{g.rows.map((row,ri)=><Row key={ri} {...row}/>)}</Card>
+        </div>
+      ))}
+      <div style={{textAlign:"center",paddingTop:"8px"}}><Logo t={t} small/><div style={{fontFamily:"'DM Mono',monospace",fontSize:"11px",color:t.textMuted,marginTop:"8px"}}>v2.0.0 · Ücretsiz & Reklamsız</div></div>
+    </div>
+  );
+};
+
+// ─── BOTTOM NAV ───────────────────────────────────────────────────────────────
+const BottomNav=({active,onChange,t})=>{
+  const tabs=[{id:"home",label:"Ana Sayfa",icon:"◉"},{id:"add",label:"Ekle",icon:"+",primary:true},{id:"reports",label:"Raporlar",icon:"◈"},{id:"budget",label:"Bütçe",icon:"◎"},{id:"settings",label:"Ayarlar",icon:"⊙"}];
+  return (
+    <div style={{position:"fixed",bottom:0,left:"50%",transform:"translateX(-50%)",width:"100%",maxWidth:"430px",background:t.navBg,borderTop:`1px solid ${t.navBorder}`,display:"flex",padding:"8px 0 20px",zIndex:50}}>
+      {tabs.map(tab=>{
+        const isActive=active===tab.id;
+        if(tab.primary)return(<button key={tab.id} onClick={()=>onChange(tab.id)} style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",gap:"2px",background:"none",border:"none",cursor:"pointer",padding:"4px 0"}}><div style={{width:"48px",height:"48px",borderRadius:"16px",background:"linear-gradient(135deg,#FF5C2B 0%,#FF2D55 100%)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:"26px",color:"white",marginTop:"-16px",boxShadow:"0 8px 20px rgba(255,92,43,0.45)",transition:"transform 0.15s",transform:isActive?"scale(1.1)":"scale(1)"}}>+</div><span style={{fontFamily:"'DM Sans',sans-serif",fontSize:"10px",color:isActive?t.primary:t.textMuted,fontWeight:isActive?600:400,marginTop:"2px"}}>{tab.label}</span></button>);
+        return(<button key={tab.id} onClick={()=>onChange(tab.id)} style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",gap:"4px",background:"none",border:"none",cursor:"pointer",padding:"4px 0"}}><span style={{fontSize:"20px",color:isActive?t.primary:t.textMuted,transition:"color 0.2s",lineHeight:1}}>{tab.icon}</span><span style={{fontFamily:"'DM Sans',sans-serif",fontSize:"10px",color:isActive?t.primary:t.textMuted,fontWeight:isActive?600:400}}>{tab.label}</span>{isActive&&<div style={{width:"4px",height:"4px",borderRadius:"50%",background:t.primary,marginTop:"-2px"}}/>}</button>);
+      })}
+    </div>
+  );
+};
+
+// ─── APP ROOT ─────────────────────────────────────────────────────────────────
+function Expenly(){
+  const [isDark,setIsDark]=useState(true);
+  const [tab,setTab]=useState("home");
+  const [transactions,setTx]=useState(INITIAL_TX);
+  const [currency,setCurrency]=useState(CURRENCIES[0]);
+  const [toast,setToast]=useState(null);
+  const t=isDark?THEMES.dark:THEMES.light;
+
+  const showToast=msg=>{setToast(msg);setTimeout(()=>setToast(null),2200);};
+
+  const addTx=tx=>{
+    setTx(prev=>[tx,...prev]);
+    showToast(`${getCat(tx.categoryId).emoji} ${tx.type==="income"?"Gelir":"Harcama"} eklendi!`);
+  };
+
+  const updateMood=(txId,mood)=>{
+    setTx(prev=>prev.map(tx=>tx.id===txId?{...tx,mood}:tx));
+  };
+
+  // Kahve Modu quick add — stays on home
+  const kahveModuAdd=tx=>{
+    if(tx===null){setTab("add");return;}
+    addTx(tx);
+  };
+
+  return(
+    <>
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap');
+        *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+        ::-webkit-scrollbar{display:none;}
+        input::placeholder{color:${t.textMuted};}
+        @keyframes toastIn{from{opacity:0;transform:translateX(-50%) translateY(10px) scale(0.95);}to{opacity:1;transform:translateX(-50%) translateY(0) scale(1);}}
+        @keyframes screenIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+        .screen{animation:screenIn 0.3s ease forwards;}
+      `}</style>
+      <div style={{width:"100%",maxWidth:"430px",minHeight:"100vh",margin:"0 auto",background:t.bg,position:"relative",overflowX:"hidden",transition:"background 0.3s ease"}}>
+        <div className="screen" key={tab} style={{overflowY:"auto",minHeight:"100vh"}}>
+          {tab==="home"    &&<Dashboard t={t} transactions={transactions} currency={currency} isDark={isDark} onQuickAdd={kahveModuAdd} onMoodUpdate={updateMood}/>}
+          {tab==="add"     &&<QuickAdd  t={t} onAdd={addTx} currency={currency} setCurrency={setCurrency} prefillCat={null}/>}
+          {tab==="reports" &&<Reports   t={t} transactions={transactions} currency={currency}/>}
+          {tab==="budget"  &&<Budget    t={t} transactions={transactions} currency={currency}/>}
+          {tab==="settings"&&<Settings  t={t} isDark={isDark} setIsDark={setIsDark} currency={currency} setCurrency={setCurrency}/>}
+        </div>
+        <BottomNav active={tab} onChange={setTab} t={t}/>
+        {toast&&<Toast msg={toast} t={t}/>}
+      </div>
+    </>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<Expenly/>);
+  </script>
+</body>
+</html>
